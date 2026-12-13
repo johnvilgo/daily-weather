@@ -57,21 +57,8 @@ jobs:
           if int(str(wind) or 0) >= 20:
               advice.append("风力较大，建议防风外套")
 
-          title = f"{CITY} 今日天气 · 穿衣建议"
-          content = f"""### {CITY} 今日天气
-
-**天气**：{desc}
-**温度**：{temp}°C（体感 {feels}°C）
-**湿度**：{humidity}%　**风力**：{wind} km/h
-**降水**：{precip}mm（概率 {rain_chance}%）
-
----
-**穿衣建议**：
-{'；'.join(advice)}
-
----
-推送时间：{datetime.now().strftime('%Y-%m-%d %H:%M')}
-"""
+         title = f"{CITY} 今日天气 · 穿衣建议"
+content = f"### {CITY} 今日天气\n\n**天气**：{desc}\n**温度**：{temp}°C（体感 {feels}°C）\n**湿度**：{humidity}%　**风力**：{wind} km/h\n**降水**：{precip}mm（概率 {rain_chance}%）\n\n---\n**穿衣建议**：\n{'；'.join(advice)}\n\n---\n推送时间：{datetime.now().strftime('%Y-%m-%d %H:%M')}"
 
           if SENDKEY:
               requests.post(f"https://sctapi.ftqq.com/{SENDKEY}.send", data={"title": title, "desp": content})

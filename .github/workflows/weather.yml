@@ -1,0 +1,81 @@
+name: Daily Weather with Clothing Advice
+
+on:
+  schedule:
+    - cron: '30 23 * * *'   # 北京时间每天早上 07:30
+  workflow_dispatch:
+
+jobs:
+  weather:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send weather
+        env:
+          SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          CITY: 广州
+        run: |
+          python3 - << 'EOF'
+          import os, requests
+          from datetime import datetime
+
+          CITY = os.environ.get("CITY", "广州")
+          SENDKEY = os.environ.get("SENDKEY")
+
+          try:
+              r = requests.get(f"https://wttr.in/{CITY}?format=j1&lang=zh", timeout=15)
+              data = r.json()
+              cur = data["current_condition"][0]
+              temp = int(cur["temp_C"])
+              feels = int(cur["FeelsLikeC"])
+              desc = cur.get("lang_zh", [{"value": cur["weatherDesc"][0]["value"]}])[0]["value"]
+              humidity = cur["humidity"]
+              wind = cur["windspeedKmph"]
+              precip = cur.get("precipMM", "0")
+              rain_chance = cur.get("chanceofrain", "0")
+          except:
+              temp = feels = 15
+              desc = "获取失败"
+              humidity = wind = precip = rain_chance = "?"
+
+          # 穿衣建议
+          advice = []
+          if temp <= 0:
+              advice.append("严寒，建议厚羽绒服 + 帽子手套围巾")
+          elif temp <= 8:
+              advice.append("较冷，建议厚外套或薄羽绒服，内搭毛衣")
+          elif temp <= 15:
+              advice.append("微凉，建议夹克/风衣 + 薄毛衣")
+          elif temp <= 22:
+              advice.append("舒适，穿长袖或薄外套即可")
+          elif temp <= 28:
+              advice.append("温暖，短袖长裤或裙子")
+          else:
+              advice.append("炎热，短袖短裤，注意防晒补水")
+
+          if int(float(str(rain_chance).replace('%','') or 0)) >= 40 or float(str(precip) or 0) > 0.5:
+              advice.append("有雨，请带伞并穿防水外套")
+          if int(str(wind) or 0) >= 20:
+              advice.append("风力较大，建议防风外套")
+
+          title = f"{CITY} 今日天气 · 穿衣建议"
+          content = f"""### {CITY} 今日天气
+
+**天气**：{desc}
+**温度**：{temp}°C（体感 {feels}°C）
+**湿度**：{humidity}%　**风力**：{wind} km/h
+**降水**：{precip}mm（概率 {rain_chance}%）
+
+---
+**穿衣建议**：
+{'；'.join(advice)}
+
+---
+推送时间：{datetime.now().strftime('%Y-%m-%d %H:%M')}
+"""
+
+          if SENDKEY:
+              requests.post(f"https://sctapi.ftqq.com/{SENDKEY}.send", data={"title": title, "desp": content})
+              print("推送成功")
+          else:
+              print("未配置 SENDKEY")
+          EOF

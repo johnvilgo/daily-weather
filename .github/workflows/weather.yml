@@ -52,4 +52,19 @@ jobs:
           else:
               advice.append("炎热，短袖短裤，注意防晒补水")
 
-          if int(float(str(rain_chance).replace('%','') or 0)) >= 40 or float(str(precip)
+          rain_prob = int(float(str(rain_chance).replace('%', '') or 0))
+          precip_val = float(str(precip) or 0)
+          if rain_prob >= 40 or precip_val > 0.5:
+              advice.append("有雨，请带伞并穿防水外套")
+          if int(str(wind) or 0) >= 20:
+              advice.append("风力较大，建议防风外套")
+
+          title = f"{CITY} 今日天气 · 穿衣建议"
+          content = f"### {CITY} 今日天气\n\n**天气**：{desc}\n**温度**：{temp}°C（体感 {feels}°C）\n**湿度**：{humidity}%　**风力**：{wind} km/h\n**降水**：{precip}mm（概率 {rain_chance}%）\n\n---\n**穿衣建议**：\n{'；'.join(advice)}\n\n---\n推送时间：{datetime.now().strftime('%Y-%m-%d %H:%M')}"
+
+          if SENDKEY:
+              requests.post(f"https://sctapi.ftqq.com/{SENDKEY}.send", data={"title": title, "desp": content})
+              print("推送成功")
+          else:
+              print("未配置 SENDKEY")
+          EOF
